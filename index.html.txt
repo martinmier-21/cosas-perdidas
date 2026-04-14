@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Buscar Objetos - Edición Extendida</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            margin: 15px 0 5px;
+            font-size: 2em;
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .top-bar {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .stat {
+            background: rgba(255,255,255,0.1);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.15);
+            white-space: nowrap;
+        }
+
+        .stat span { color: #00c6ff; font-weight: bold; }
+        .difficulty-badge { background: rgba(0,198,255,0.2); border-color: rgba(0,198,255,0.4); }
+
+        .timer-bar-container {
+            width: 700px;
+            max-width: 95vw;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .timer-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            border-radius: 4px;
+            transition: width 1s linear, background 0.5s;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 15px;
+            padding: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1200px;
+        }
+
+        .scene-wrapper {
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            border: 3px solid rgba(0,198,255,0.3);
+        }
+
+        .scene {
+            width: 700px;
+            height: 500px;
+            background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 40%, #7BC67E 60%, #5A9E5E 100%);
+            position: relative;
+            cursor: crosshair;
+            overflow: hidden;
+        }
+
+        /* Decoraciones de fondo */
+        .cloud { position: absolute; background: white; border-radius: 50px; opacity: 0.7; }
+        .cloud::before, .cloud::after { content: ''; position: absolute; background: white; border-radius: 50%; }
+        .cloud-1 { width: 80px; height: 30px; top: 30px; left: 60px; animation: floatCloud 15s ease-in-out infinite; }
+        .cloud-1::before { width: 40px; height: 40px; top: -20px; left: 10px; }
+        .cloud-1::after { width: 30px; height: 30px; top: -15px; left: 40px; }
+        .cloud-2 { width: 100px; height: 35px; top: 50px; left: 350px; animation: floatCloud 20s ease-in-out infinite reverse; }
+        .cloud-2::before { width: 50px; height: 50px; top: -25px; left: 15px; }
+        .cloud-2::after { width: 35px; height: 35px; top: -18px; left: 55px; }
+        .cloud-3 { width: 60px; height: 25px; top: 20px; left: 550px; animation: floatCloud 18s ease-in-out infinite; }
+        .cloud-3::before { width: 35px; height: 35px; top: -18px; left: 8px; }
+        .cloud-3::after { width: 25px; height: 25px; top: -12px; left: 30px; }
+        @keyframes floatCloud { 0%,100%{transform:translateX(0)} 50%{transform:translateX(30px)} }
+
+        .sun { position: absolute; top: 20px; right: 80px; width: 60px; height: 60px; background: #FFD700; border-radius: 50%; box-shadow: 0 0 40px #FFD700, 0 0 80px rgba(255,215,0,0.3); }
+        .mountain { position: absolute; bottom: 180px; width: 0; height: 0; border-left: 100px solid transparent; border-right: 100px solid transparent; border-bottom: 120px solid #6B8E5A; }
+        .mountain-1 { left: 30px; border-bottom-color: #5A7D4A; }
+        .mountain-2 { left: 200px; border-bottom-color: #6B8E5A; border-bottom-width: 150px; border-left-width: 130px; border-right-width: 130px; }
+        .mountain-3 { left: 450px; border-bottom-color: #7A9E6A; }
+        .tree { position: absolute; bottom: 80px; }
+        .tree-trunk { width: 12px; height: 40px; background: #8B4513; margin: 0 auto; border-radius: 3px; }
+        .tree-top { width: 0; height: 0; border-left: 30px solid transparent; border-right: 30px solid transparent; border-bottom: 50px solid #2D8B2D; margin-bottom: -5px; }
+        .tree-top-2 { width: 0; height: 0; border-left: 25px solid transparent; border-right: 25px solid transparent; border-bottom: 40px solid #35A035; margin: 0 auto; margin-bottom: -10px; position: relative; left: -25px; }
+        .tree-1 { left: 50px; } .tree-2 { left: 150px; bottom: 60px; } .tree-3 { right: 60px; } .tree-4 { right: 200px; bottom: 70px; }
+        .house { position: absolute; bottom: 80px; left: 300px; }
+        .house-body { width: 70px; height: 50px; background: #D2691E; border: 2px solid #8B4513; border-radius: 3px; }
+        .house-roof { width: 0; height: 0; border-left: 45px solid transparent; border-right: 45px solid transparent; border-bottom: 35px solid #8B0000; margin-left: -10px; }
+        .house-door { width: 15px; height: 25px; background: #5C3317; position: absolute; bottom: 0; left: 27px; border-radius: 8px 8px 0 0; }
+        .house-window { width: 12px; height: 12px; background: #87CEEB; border: 1px solid #8B4513; position: absolute; top: 10px; }
+        .house-window.left { left: 8px; } .house-window.right { right: 8px; }
+        .flower { position: absolute; font-size: 18px; opacity: 0.7; animation: sway 3s ease-in-out infinite; }
+        @keyframes sway { 0%,100%{transform:rotate(-5deg)} 50%{transform:rotate(5deg)} }
+        .fence { position: absolute; bottom: 80px; right: 100px; display: flex; gap: 15px; }
+        .fence-post { width: 8px; height: 35px; background: #DEB887; border-radius: 3px 3px 0 0; position: relative; }
+        .fence-post::before { content: ''; position: absolute; top: 8px; left: -4px; width: 16px; height: 4px; background: #DEB887; border-radius: 2px; }
+        .fence-post::after { content: ''; position: absolute; top: 20px; left: -4px; width: 16px; height: 4px; background: #DEB887; border-radius: 2px; }
+        .path { position: absolute; bottom: 0; left: 250px; width: 80px; height: 80px; background: #D2B48C; clip-path: polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%); opacity: 0.6; }
+
+        /* Objetos ocultos */
+        .hidden-object {
+            position: absolute;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 10;
+            user-select: none;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.4);
+        }
+        .hidden-object:hover { transform: scale(1.4) !important; filter: brightness(1.3) drop-shadow(0 0 8px rgba(255,255,255,0.8)); }
+        .hidden-object.found { animation: foundAnim 0.5s forwards; pointer-events: none; }
+        @keyframes foundAnim { 0%{transform:scale(1);opacity:1} 50%{transform:scale(2);opacity:0.8} 100%{transform:scale(0);opacity:0} }
+
+        .hint-circle {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 36px; height: 36px; border: 2px dashed rgba(0,198,255,0.6);
+            border-radius: 50%; animation: pulse 1.5s ease-in-out infinite; display: none;
+        }
+        @keyframes pulse { 0%,100%{opacity:0.3;transform:translate(-50%,-50%)scale(1)} 50%{opacity:0.8;transform:translate(-50%,-50%)scale(1.2)} }
+
+        /* Panel lateral */
+        .side-panel {
+            width: 240px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            max-height: 520px;
+            overflow-y: auto;
+        }
+        .side-panel h2 { text-align: center; margin-bottom: 10px; font-size: 1.1em; color: #00c6ff; }
+        .object-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .object-item {
+            display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+            background: rgba(255,255,255,0.08); border-radius: 8px;
+            transition: all 0.3s; border: 1px solid rgba(255,255,255,0.05);
+        }
+        .object-item.found-item { background: rgba(46,204,113,0.2); border-color: rgba(46,204,113,0.3); opacity: 0.7; }
+        .object-item .emoji { font-size: 1.4em; width: 30px; text-align: center; }
+        .object-item .name { font-size: 0.85em; flex: 1; }
+        .object-item.found-item .name { text-decoration: line-through; }
+        .object-item .check { opacity: 0; transition: opacity 0.3s; }
+        .object-item.found-item .check { opacity: 1; }
+
+        /* Botones */
+        .btn {
+            margin-top: 15px; padding: 10px 25px; border: none; border-radius: 25px;
+            font-size: 1em; cursor: pointer; background: linear-gradient(135deg, #00c6ff, #0072ff);
+            color: white; font-weight: bold; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(0,198,255,0.4); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hint-btn { background: transparent; border: 2px solid #00c6ff; color: #00c6ff; }
+        .hint-btn:hover { background: rgba(0,198,255,0.15); }
+
+        /* Modal */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75); z-index: 100; justify-content: center;
+            align-items: center; backdrop-filter: blur(5px);
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 20px; padding: 35px; text-align: center;
+            border: 2px solid rgba(0,198,255,0.3); box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: modalIn 0.4s ease; max-width: 90%;
+        }
+        @keyframes modalIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal h2 { font-size: 1.8em; margin-bottom: 10px; color: #00c6ff; }
+        .modal p { margin: 6px 0; color: #ccc; }
+        .modal .stars { font-size: 2.5em; margin: 12px 0; }
+        .stats-row { display: flex; justify-content: center; gap: 20px; margin: 10px 0; }
+
+        /* Efectos */
+        .confetti { position: fixed; top: -10px; z-index: 200; pointer-events: none; animation: confettiFall linear forwards; }
+        @keyframes confettiFall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+        .wrong-click { position: absolute; width: 28px; height: 28px; border: 2px solid rgba(255,80,80,0.7); border-radius: 50%; pointer-events: none; animation: wrongAnim 0.4s forwards; z-index: 20; }
+        @keyframes wrongAnim { 0%{transform:scale(0.5);opacity:1} 100%{transform:scale(1.8);opacity:0} }
+        .score-popup { position: absolute; color: #2ecc71; font-weight: bold; font-size: 1.1em; pointer-events: none; animation: scoreFloat 0.8s forwards; z-index: 20; text-shadow: 0 0 6px rgba(46,204,113,0.6); }
+        @keyframes scoreFloat { 0%{transform:translateY(0);opacity:1} 100%{transform:translateY(-40px);opacity:0} }
+
+        @media (max-width: 1000px) {
+            .scene { width: 95vw; height: 60vw; }
+            .game-container { flex-direction: column; align-items: center; }
+            .side-panel { width: 95vw; max-height: 200px; }
+            .object-list { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+            .object-item { flex-direction: column; padding: 6px; width: 75px; }
+            .object-item .check { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🔍 Buscar Objetos</h1>
+
+    <div class="top-bar">
+        <div class="stat difficulty-badge">Nivel: <span id="level">1</span> | <span id="diffName">Fácil</span></div>
+        <div class="stat">Puntos: <span id="score">0</span></div>
+        <div class="stat">Tiempo: <span id="timer">0:00</span></div>
+        <div class="stat">Pistas: <span id="hintsCount">3</span></div>
+        <button class="btn hint-btn" id="hintBtn" onclick="useHint()">💡 Pista</button>
+    </div>
+
+    <div class="timer-bar-container">
+        <div class="timer-bar" id="timerBar"></div>
+    </div>
+
+    <div class="game-container">
+        <div class="scene-wrapper">
+            <div class="scene" id="scene" onclick="handleSceneClick(event)">
+                <!-- Decoraciones fijas -->
+                <div class="cloud cloud-1"></div><div class="cloud cloud-2"></div><div class="cloud cloud-3"></div>
+                <div class="sun"></div>
+                <div class="mountain mountain-1"></div><div class="mountain mountain-2"></div><div class="mountain mountain-3"></div>
+                <div class="tree tree-1"><div class="tree-top-2"></div><div class="tree-top"></div><div class="tree-trunk"></div></div>
+                <div class="tree tree-2"><div class="tree-top-2"></div><div class="tree-top"></div><div class="tree-trunk"></div></div>
+                <div class="tree tree-3"><div class="tree-top-2"></div><div class="tree-top"></div><div class="tree-trunk"></div></div>
+                <div class="tree tree-4"><div class="tree-top-2"></div><div class="tree-top"></div><div class="tree-trunk"></div></div>
+                <div class="house"><div class="house-roof"></div><div class="house-body"><div class="house-window left"></div><div class="house-window right"></div><div class="house-door"></div></div></div>
+                <div class="fence"><div class="fence-post"></div><div class="fence-post"></div><div class="fence-post"></div><div class="fence-post"></div><div class="fence-post"></div></div>
+                <div class="path"></div>
+                <div class="flower" style="bottom:60px;left:40px;">🌸</div><div class="flower" style="bottom:50px;left:120px;animation-delay:0.5s;">🌼</div>
+                <div class="flower" style="bottom:70px;left:230px;animation-delay:1s;">🌺</div><div class="flower" style="bottom:45px;right:150px;animation-delay:1.5s;">🌻</div>
+                <div class="flower" style="bottom:55px;right:50px;animation-delay:0.8s;">🌷</div><div class="flower" style="bottom:40px;left:380px;animation-delay:1.2s;">🌹</div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <h2 id="listTitle">📋 Objetos a Encontrar</h2>
+            <ul class="object-list" id="objectList"></ul>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="winModal">
+        <div class="modal">
+            <h2 id="modalTitle">🎉 ¡Nivel Completado!</h2>
+            <p id="modalTheme"></p>
+            <div class="stars" id="stars"></div>
+            <div class="stats-row">
+                <p>Puntuación: <span id="finalScore">0</span></p>
+                <p>Tiempo: <span id="finalTime">0:00</span></p>
+            </div>
+            <button class="btn" id="nextBtn" onclick="nextLevel()">▶ Siguiente Nivel</button>
+            <button class="btn" onclick="restartGame()" style="background: linear-gradient(135deg, #e74c3c, #c0392b); margin-top:10px;">🔄 Reiniciar</button>
+        </div>
+    </div>
+
+    <script>
+        // === CONFIGURACIÓN DE NIVELES ===
+        const levels = [
+            {
+                theme: "🌳 Bosque Encantado", difficulty: "Fácil", time: 120,
+                objSize: 28, objOpacity: 1.0, objRotation: 0, decoyCount: 15,
+                objects: [
+                    {emoji:"🦋", name:"Mariposa", x:12, y:30}, {emoji:"🐞", name:"Mariquita", x:45, y:68},
+                    {emoji:"🍎", name:"Manzana", x:78, y:35}, {emoji:"🔑", name:"Llave", x:25, y:82},
+                    {emoji:"⭐", name:"Estrella", x:88, y:18}, {emoji:"🍄", name:"Seta", x:55, y:75},
+                    {emoji:"🐛", name:"Oruga", x:18, y:52}, {emoji:"💎", name:"Diamante", x:68, y:45}
+                ],
+                decoys: ["🌿","🍃","🌱","🪨","🪵","🌾","🍂","🪴","🐌","🦗","🕷️","🪲","🍀","☘️","🌰","🥜","🐦","🐁","🦎","🐸"]
+            },
+            {
+                theme: "🏰 Castillo Medieval", difficulty: "Normal", time: 100,
+                objSize: 26, objOpacity: 0.9, objRotation: 0, decoyCount: 20,
+                objects: [
+                    {emoji:"🏹", name:"Arco", x:8, y:45}, {emoji:"⚔️", name:"Espadas", x:85, y:25},
+                    {emoji:"🛡️", name:"Escudo", x:35, y:75}, {emoji:"👑", name:"Corona", x:60, y:15},
+                    {emoji:"📜", name:"Pergamino", x:20, y:65}, {emoji:"🪙", name:"Moneda", x:75, y:55},
+                    {emoji:"🧪", name:"Poción", x:45, y:35}, {emoji:"🗡️", name:"Daga", x:92, y:70},
+                    {emoji:"🔮", name:"Bola Mágica", x:30, y:20}, {emoji:"🕯️", name:"Vela", x:55, y:85}
+                ],
+                decoys: ["🎒","🧥","🪖","🪓","🔨","🪚","🔧","🪛","🪝","⛓️","🔑","🗝️","🪢","🧲","🪤","🪠","🪣","🪤","🗜️","🪥"]
+            },
+            {
+                theme: "🚀 Estación Espacial", difficulty: "Difícil", time: 85,
+                objSize: 24, objOpacity: 0.8, objRotation: 5, decoyCount: 25,
+                objects: [
+                    {emoji:"🛸", name:"OVNI", x:15, y:25}, {emoji:"🌙", name:"Luna", x:82, y:15},
+                    {emoji:"🪐", name:"Planeta", x:40, y:60}, {emoji:"☄️", name:"Cometa", x:70, y:80},
+                    {emoji:"🛰️", name:"Satélite", x:25, y:40}, {emoji:"👽", name:"Alien", x:55, y:30},
+                    {emoji:"🔭", name:"Telescopio", x:88, y:50}, {emoji:"🌌", name:"Galaxia", x:10, y:75},
+                    {emoji:"🚀", name:"Cohete", x:45, y:85}, {emoji:"💫", name:"Estrella Fugaz", x:65, y:10},
+                    {emoji:"🌠", name:"Meteorito", x:30, y:15}, {emoji:"🪨", name:"Asteroide", x:78, y:65}
+                ],
+                decoys: ["🌍","🌎","🌏","🌕","🌖","🌗","🌘","🌑","🌒","🌓","🌔","✨","💫","🌟","⭐","🌞","🌝","🌛","🌜","🌡️","🔦","📡","🛰️","🌠","🌌"]
+            },
+            {
+                theme: "🏝️ Isla del Tesoro", difficulty: "Experto", time: 70,
+                objSize: 22, objOpacity: 0.7, objRotation: 8, decoyCount: 30,
+                objects: [
+                    {emoji:"🗺️", name:"Mapa", x:20, y:35}, {emoji:"🧭", name:"Brújula", x:65, y:20},
+                    {emoji:"🏴‍☠️", name:"Bandera", x:85, y:40}, {emoji:"💰", name:"Bolsa Oro", x:35, y:65},
+                    {emoji:"🪙", name:"Moneda Oro", x:75, y:75}, {emoji:"🗡️", name:"Espada Vieja", x:10, y:50},
+                    {emoji:"🍾", name:"Botella", x:50, y:80}, {emoji:"📜", name:"Nota", x:90, y:15},
+                    {emoji:"🔍", name:"Lupa", x:25, y:20}, {emoji:"🦜", name:"Loro", x:55, y:45},
+                    {emoji:"🐙", name:"Pulpo", x:40, y:10}, {emoji:"🐚", name:"Concha", x:80, y:85},
+                    {emoji:"🪸", name:"Coral", x:15, y:70}, {emoji:"🦀", name:"Cangrejo", x:70, y:55}
+                ],
+                decoys: ["🌴","🏝️","🌊","🐟","🐠","🐡","🦈","🐋","🐳","🦑","🦐","🦞","🦀","🐚","🪸","🏖️","⛱️","🌞","🌅","🌄","🏔️","⛰️","🌋","🗻","🏕️"]
+            },
+            {
+                theme: "🏙️ Ciudad Cyberpunk", difficulty: "Maestro", time: 55,
+                objSize: 20, objOpacity: 0.6, objRotation: 12, decoyCount: 35,
+                objects: [
+                    {emoji:"🤖", name:"Robot", x:12, y:28}, {emoji:"🔋", name:"Batería", x:80, y:60},
+                    {emoji:"💾", name:"Disquete", x:30, y:75}, {emoji:"📱", name:"Smartphone", x:60, y:18},
+                    {emoji:"💻", name:"Laptop", x:85, y:35}, {emoji:"🖥️", name:"Monitor", x:20, y:50},
+                    {emoji:"🎮", name:"Control", x:45, y:40}, {emoji:"🕹️", name:"Joystick", x:70, y:80},
+                    {emoji:"🔌", name:"Cable", x:35, y:15}, {emoji:"💡", name:"Bombilla", x:55, y:65},
+                    {emoji:"🔦", name:"Linterna", x:90, y:20}, {emoji:"📷", name:"Cámara", x:15, y:40},
+                    {emoji:"🎧", name:"Auriculares", x:50, y:25}, {emoji:"⌚", name:"Reloj", x:25, y:85},
+                    {emoji:"💍", name:"Anillo Tech", x:65, y:45}, {emoji:"🔑", name:"USB Key", x:40, y:55}
+                ],
+                decoys: ["📡","🛰️","🔭","🔬","💉","💊","🩸","🧬","🦠","🧫","🧪","🌡️","🔋","🔌","🪫","⚡","🔥","💧","🌊","🌪️","🌈","☁️","🌧️","⛈️","❄️","☃️","💨","💫","✨","🌟","⭐","🌞","🌝","🌛","🌜"]
+            },
+            {
+                theme: "🌋 Templo Perdido", difficulty: "Leyenda", time: 45,
+                objSize: 18, objOpacity: 0.5, objRotation: 15, decoyCount: 40,
+                objects: [
+                    {emoji:"🏺", name:"Vasija", x:8, y:30}, {emoji:"🗿", name:"Moai", x:85, y:20},
+                    {emoji:"💎", name:"Gema", x:40, y:70}, {emoji:"📿", name:"Collar", x:65, y:45},
+                    {emoji:"🔮", name:"Oráculo", x:20, y:60}, {emoji:"🕳️", name:"Trampa", x:75, y:80},
+                    {emoji:"🐍", name:"Serpiente", x:30, y:15}, {emoji:"🦇", name:"Murciélago", x:50, y:35},
+                    {emoji:"🕷️", name:"Araña", x:80, y:50}, {emoji:"🦂", name:"Escorpión", x:15, y:80},
+                    {emoji:"🐆", name:"Jaguar", x:60, y:65}, {emoji:"🦅", name:"Águila", x:90, y:10},
+                    {emoji:"🐆", name:"Leopardo", x:35, y:40}, {emoji:"🐍", name:"Culebra", x:45, y:55},
+                    {emoji:"🗡️", name:"Daga Antigua", x:25, y:25}, {emoji:"🏹", name:"Arco Antiguo", x:70, y:30},
+                    {emoji:"🪶", name:"Pluma", x:55, y:85}, {emoji:"📜", name:"Manuscrito", x:10, y:55}
+                ],
+                decoys: ["🏛️","🪨","🗿","🏺","🧱","🪵","🪶","🪓","🪚","🔨","🪛","🪝","🪜","🪤","🧲","🪠","🧻","🧼","🧽","🪥","🪦","⚰️","🪓","🗡️","⚔️","🛡️","🏹","🔫","💣","🧨","🪃","🎯","🎲","🎳","🎮","🕹️","🎰","🧩","🎭","🎨"]
+            }
+        ];
+
+        let currentLevel = 0;
+        let score = 0;
+        let foundCount = 0;
+        let totalObjects = 0;
+        let timer = null;
+        let timeLeft = 0;
+        let seconds = 0;
+        let hintsLeft = 3;
+        let gameActive = false;
+
+        function initGame() {
+            const level = levels[currentLevel];
+            const scene = document.getElementById('scene');
+            const list = document.getElementById('objectList');
+
+            // Limpiar escena y lista
+            document.querySelectorAll('.hidden-object, .decoy').forEach(el => el.remove());
+            list.innerHTML = '';
+
+            // UI
+            document.getElementById('level').textContent = currentLevel + 1;
+            document.getElementById('diffName').textContent = level.difficulty;
+            foundCount = 0;
+            totalObjects = level.objects.length;
+            hintsLeft = 3;
+            document.getElementById('hintsCount').textContent = hintsLeft;
+            document.getElementById('hintBtn').disabled = false;
+            document.getElementById('listTitle').textContent = `📋 ${level.theme}`;
+
+            // Colocar objetos
+            level.objects.forEach((obj, i) => {
+                const el = document.createElement('div');
+                el.className = 'hidden-object';
+                el.textContent = obj.emoji;
+                el.style.left = obj.x + '%';
+                el.style.top = obj.y + '%';
+                el.style.fontSize = level.objSize + 'px';
+                el.style.opacity = level.objOpacity;
+                el.style.transform = `rotate(${Math.floor(Math.random() * level.objRotation * 2) - level.objRotation}deg)`;
+                el.dataset.index = i;
+                el.dataset.name = obj.name;
+
+                const hint = document.createElement('div');
+                hint.className = 'hint-circle';
+                hint.style.display = 'none';
+                el.appendChild(hint);
+
+                el.addEventListener('click', (e) => { e.stopPropagation(); findObject(el, obj, e); });
+                scene.appendChild(el);
+
+                // Lista
+                const li = document.createElement('li');
+                li.className = 'object-item';
+                li.id = 'item-' + i;
+                li.innerHTML = `<span class="emoji">${obj.emoji}</span><span class="name">${obj.name}</span><span class="check">✅</span>`;
+                list.appendChild(li);
+            });
+
+            // Señuelos
+            for (let i = 0; i < level.decoyCount; i++) {
+                const decoy = document.createElement('div');
+                decoy.className = 'decoy';
+                decoy.textContent = level.decoys[Math.floor(Math.random() * level.decoys.length)];
+                decoy.style.position = 'absolute';
+                decoy.style.fontSize = (level.objSize * 0.7 + Math.random() * level.objSize * 0.4) + 'px';
+                decoy.style.left = (Math.random() * 94) + '%';
+                decoy.style.top = (Math.random() * 88) + '%';
+                decoy.style.opacity = (0.2 + Math.random() * (level.objOpacity - 0.1)).toFixed(2);
+                decoy.style.transform = `rotate(${Math.floor(Math.random() * 30) - 15}deg)`;
+                decoy.style.zIndex = '5';
+                decoy.style.cursor = 'default';
+                decoy.style.userSelect = 'none';
+                scene.appendChild(decoy);
+            }
+
+            // Timer
+            timeLeft = level.time;
+            seconds = 0;
+            updateTimerDisplay();
+            startTimer();
+            gameActive = true;
+        }
+
+        function findObject(el, obj, e) {
+            if (!gameActive || el.classList.contains('found')) return;
+            el.classList.add('found');
+
+            const index = el.dataset.index;
+            document.getElementById('item-' + index).classList.add('found-item');
+
+            const points = 100 + Math.floor(timeLeft / 10) * 15;
+            score += points;
+            document.getElementById('score').textContent = score;
+
+            // Popup
+            const popup = document.createElement('div');
+            popup.className = 'score-popup';
+            popup.textContent = '+' + points;
+            popup.style.left = e.clientX - document.getElementById('scene').getBoundingClientRect().left + 'px';
+            popup.style.top = e.clientY - document.getElementById('scene').getBoundingClientRect().top + 'px';
+            document.getElementById('scene').appendChild(popup);
+            setTimeout(() => popup.remove(), 800);
+
+            foundCount++;
+            if (foundCount === totalObjects) {
+                gameActive = false;
+                clearInterval(timer);
+                setTimeout(showWin, 500);
+            }
+        }
+
+        function handleSceneClick(e) {
+            if (!gameActive) return;
+            if (!e.target.classList.contains('hidden-object')) {
+                const rect = document.getElementById('scene').getBoundingClientRect();
+                const wrong = document.createElement('div');
+                wrong.className = 'wrong-click';
+                wrong.style.left = (e.clientX - rect.left - 14) + 'px';
+                wrong.style.top = (e.clientY - rect.top - 14) + 'px';
+                document.getElementById('scene').appendChild(wrong);
+                setTimeout(() => wrong.remove(), 400);
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timer = setInterval(() => {
+                timeLeft--;
+                seconds++;
+                updateTimerDisplay();
+                updateTimerBar();
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    gameActive = false;
+                    alert(`⏰ ¡Tiempo agotado! Puntuación final: ${score}`);
+                    restartGame();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            document.getElementById('timer').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function updateTimerBar() {
+            const level = levels[currentLevel];
+            const pct = (timeLeft / level.time) * 100;
+            const bar = document.getElementById('timerBar');
+            bar.style.width = pct + '%';
+            bar.style.background = pct < 20 ? 'linear-gradient(90deg, #e74c3c, #c0392b)' : 'linear-gradient(90deg, #00c6ff, #0072ff)';
+        }
+
+        function useHint() {
+            if (!gameActive || hintsLeft <= 0) return;
+            const unfound = document.querySelectorAll('.hidden-object:not(.found)');
+            if (unfound.length === 0) return;
+
+            const target = unfound[0];
+            target.querySelector('.hint-circle').style.display = 'block';
+            setTimeout(() => target.querySelector('.hint-circle').style.display = 'none', 4000);
+
+            hintsLeft--;
+            document.getElementById('hintsCount').textContent = hintsLeft;
+            if (hintsLeft === 0) document.getElementById('hintBtn').disabled = true;
+            score = Math.max(0, score - 30);
+            document.getElementById('score').textContent = score;
+        }
+
+        function showWin() {
+            document.getElementById('winModal').classList.add('active');
+            document.getElementById('modalTheme').textContent = levels[currentLevel].theme;
+            
+            const ratio = timeLeft / levels[currentLevel].time;
+            const stars = ratio > 0.6 ? 3 : ratio > 0.3 ? 2 : 1;
+            document.getElementById('stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+            document.getElementById('finalScore').textContent = score;
+            
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            document.getElementById('finalTime').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+            
+            document.getElementById('nextBtn').textContent = currentLevel < levels.length - 1 ? '▶ Siguiente Nivel' : '🏆 ¡Juego Completo! Jugar de nuevo';
+            createConfetti();
+        }
+
+        function createConfetti() {
+            const emojis = ['🎉','🎊','✨','🌟','💫','🎈','🎁','💥','🥳','🎆','🎇','🪅'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const c = document.createElement('div');
+                    c.className = 'confetti';
+                    c.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                    c.style.left = Math.random() * 100 + 'vw';
+                    c.style.animationDuration = (2 + Math.random() * 3) + 's';
+                    c.style.fontSize = (1 + Math.random() * 1.5) + 'em';
+                    document.body.appendChild(c);
+                    setTimeout(() => c.remove(), 5000);
+                }, i * 80);
+            }
+        }
+
+        function nextLevel() {
+            document.getElementById('winModal').classList.remove('active');
+            if (currentLevel < levels.length - 1) {
+                currentLevel++;
+                initGame();
+            } else {
+                restartGame();
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('winModal').classList.remove('active');
+            currentLevel = 0;
+            score = 0;
+            seconds = 0;
+            document.getElementById('score').textContent = '0';
+            initGame();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
